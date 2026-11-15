@@ -660,9 +660,13 @@ function render() {
 
 function showView(v) {
     if (v === "schedule" || v === "workload") v = "dashboard"; // these two tabs are now part of Today
+    const changed = view !== v;
     view = v;
     document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === v));
     document.querySelectorAll("[data-views]").forEach(el => { el.hidden = !el.dataset.views.split(" ").includes(v); });
+    // a new tab always starts at the top: otherwise, after scrolling down on one tab
+    // (the menu sits at the bottom on phones) the next one opens halfway down the page
+    if (changed) window.scrollTo(0, 0);
 }
 
 
