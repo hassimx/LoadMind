@@ -71,6 +71,7 @@
         .replace(/ · (\d+ h(?: \d+ min)?|\d+ min) done/, " · сделано $1").replace(/ · on (?=[A-Z])/, " · на ")
         .replace(/^(Exam prep|Study|Physical|Light) · /, (m, a) => ({ "Exam prep": "Экзамен", Study: "Учёба", Physical: "Спорт", Light: "Лёгкое" })[a] + " · ").replace(/(Low|Normal|High|Critical) load/, (m, a) => LV[a] + " нагрузка").replace(/peak focus/, "пик концентрации").replace(/ at (?=[A-Z])/, " в ").replace(/fixed time/, "фиксированное время").replace(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun),? (\d+) (\w{3})/g, (m, w, d, mo) => `${WD[w]}, ${d} ${MO[mo] || mo}`).replace(/High concentration|Medium load|Physical load|Light load|Exam prep/g, m => LBL[m]).replace(/(\d+) open/, "$1 открыто").replace(/(\d+) h/g, "$1 ч").replace(/(\d+) min/g, "$1 мин").replace(" planned", " запланировано").replace(/ due /, " до ");
     const orig = new WeakMap(), origAttr = new WeakMap();
+    const qh0 = $("#quickHint"); if (qh0) qh0.dataset.def = qh0.textContent;
     let lang = localStorage.getItem("loadmind.lang") || "en";
     const norm = t => t.replace(/\s+/g, " ").trim();
 
@@ -101,6 +102,9 @@
     document.querySelector(".lang").addEventListener("click", e => {
         const b = e.target.closest("button[data-lang]"); if (!b) return;
         lang = b.dataset.lang; localStorage.setItem("loadmind.lang", lang);
+        // the "Added: ..." line under the task field is built once, in one language: bring back the plain hint instead of a half-translated one
+        const qh = $("#quickHint");
+        if (qh && qh.dataset.def !== undefined && /^(Added|Добавлено): /.test(qh.textContent)) qh.textContent = qh.dataset.def;
         if (typeof render === "function") render(); else tr();
     });
     if (typeof render === "function") { const r = render; render = function () { r.apply(this, arguments); if (typeof fillDays === "function") fillDays(); tr(); }; }
