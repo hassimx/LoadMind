@@ -77,8 +77,8 @@ const categories = {
         "экзамен*", "тест*", "дедлайн*", "сдать"
     ] },
     sport: { name: "physical", points: 15, keywords: [
-        "volleyball", "training*", "workout*", "gym", "running", "sport*", "match",
-        "волейбол*", "трениров*", "спортзал*", "бегал*", "пробеж*", "матч*"
+        "volleyball", "training*", "workout*", "gym", "running", "sport*", "match", "football", "basketball", "swimming", "yoga",
+        "волейбол*", "трениров*", "спортзал*", "бегал*", "бегат*", "побегат*", "бег", "пробеж*", "матч*", "футбол*", "баскетбол*", "плаван*", "йог*"
     ] },
     fatigue: { name: "fatigue", points: 25, keywords: [
         "tired", "exhausted", "fatigue", "stress*", "overwhelmed", "burnout", "no energy", "can't focus", "cannot focus",
@@ -159,15 +159,26 @@ function parseQuick(text) {
     // time range: "13:00-17:00", "с 13:00 до 17:00", "from 13:00 to 17:00"
     if ((m = cut(new RegExp(`(?:${B}(?:с|from)\\s+)?${B}(\\d{1,2})[:.](\\d{2})\\s*(?:[-–—]|до|to|until)\\s*(\\d{1,2})[:.](\\d{2})${E}`, "iu")))) { start = +m[1] * 60 + +m[2]; end = +m[3] * 60 + +m[4]; }
 
-    // duration: hours and minutes are added together ("1ч 40мин")
-    if ((m = cut(/(\d+(?:[.,]\d+)?)\s*(h|hr|hrs|hours?|ч|час\p{L}*)(?![\p{L}])/iu))) minutes += Math.round(parseFloat(m[1].replace(",", ".")) * 60);
+    // duration: hours and minutes are added together ("1ч 40мин"); "в 18 часов" is a time, not 18 hours
+    if ((m = cut(/(?<!\s(?:в|к|at|by)\s+)(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(h|hr|hrs|hours?|ч|час\p{L}*)(?![\p{L}])/iu))) minutes += Math.round(parseFloat(m[1].replace(",", ".")) * 60);
     if ((m = cut(/(\d+)\s*(min|mins|minutes?|м|мин\p{L}*)(?![\p{L}])/iu))) minutes += parseInt(m[1], 10);
 
     if (start === null) {
-        if ((m = cut(new RegExp(`(?:${B}(at|в|к|до|by|before|due)\\s+)?${B}(\\d{1,2})[:.](\\d{2})${E}`, "iu")))) { prep = (m[1] || "").toLowerCase(); hh = +m[2]; mm = +m[3]; }
-        else if ((m = cut(new RegExp(`${B}(at|в|к|by)\\s+(\\d{1,2})\\s*(am|pm|час\\p{L}*)?`, "iu")))) {
-            prep = m[1].toLowerCase(); hh = +m[2]; if (m[3] && m[3].toLowerCase() === "pm" && hh < 12) hh += 12;
+        const snap = t;
+        // "9 вечера", "7pm", "12 ночи" -> 24 hour clock
+        const to24 = (h, w) => {
+            w = (w || "").toLowerCase();
+            if (w === "pm" || w === "вечера") return h < 12 ? h + 12 : h;
+            if (w === "дня") return h < 6 ? h + 12 : h;
+            if (w === "am" || w === "ночи") return h === 12 ? 0 : h;
+            return h;
+        };
+        if ((m = cut(new RegExp(`(?:${B}(at|в|к|до|by|before|due)\\s+)?${B}(\\d{1,2})[:.](\\d{2})(?:\\s*(am|pm|утра|вечера|дня|ночи))?${E}`, "iu")))) { prep = (m[1] || "").toLowerCase(); hh = to24(+m[2], m[4]); mm = +m[3]; }
+        else if ((m = cut(new RegExp(`${B}(at|в|к|by)\\s+(\\d{1,2})(?:\\s*(am|pm)|\\s*час\\p{L}*(?:\\s+(утра|вечера|дня|ночи))?|\\s+(утра|вечера|дня|ночи))?`, "iu")))) {
+            prep = m[1].toLowerCase(); hh = to24(+m[2], m[3] || m[4] || m[5]);
         }
+        // "25:99" is not a time: leave the text as it was
+        if (hh !== null && (hh > 23 || mm > 59)) { t = snap; hh = null; mm = 0; prep = ""; }
     }
 
     // day: today / tomorrow / full weekday names only (so "SAT" stays a task name)
@@ -198,7 +209,7 @@ function parseQuick(text) {
     else if (categories.sport.keywords.some(k => matches(low, k))) type = "physical";
     else if (/(review|read|check|email|повтор|прочит|почт|разобр)/i.test(low) && !categories.academic.keywords.some(k => matches(low, k))) type = "light";
 
-    const title = t.replace(new RegExp(`${B}(due|by|on|at|в|к|до|с|from|to|на|надо|нужно|need to|have to)${E}`, "giu"), " ").replace(/[,;]+/g, " ").replace(/\s[-–—]\s|^\s*[-–—]|[-–—]\s*$/g, " ").replace(/\s+/g, " ").trim();
+    const title = t.replace(new RegExp(`${B}(due|by|on|at|в|к|до|с|from|to|на|надо|нужно|need to|have to)${E}`, "giu"), " ").replace(/[,;]+/g, " ").replace(/\s[-–—]\s|^\s*[-–—]|[-–—]\s*$/g, " ").replace(/\s+/g, " ").replace(/^[\s:]+|[\s:]+$/g, "").trim();
     return { title: title || text.trim(), minutes: clamp(minutes || 45, 5, 720), type, due, at, day, prio, repeat, sure: !!(minutes || due || at) };
 }
 
