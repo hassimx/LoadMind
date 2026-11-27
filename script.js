@@ -352,14 +352,15 @@ function buildPlan() {
     hard.forEach((task, i) => {
         put(task, i === 0 && !noPeak);
         if ((hard[i + 1] || phys.length) && task.minutes >= 40) {
-            out.push({ time: fmt(t), title: "Break", meta: "15 min", rest: true });
+            out.push({ time: fmt(t), start: t, title: "Break", meta: "15 min", rest: true });
             t += 15;
         }
     });
     phys.forEach(task => put(task));
     light.forEach(task => put(task));
     fixed.forEach(f => out.push({ id: f.x.id, prio: f.x.prio, time: fmt(f.s), start: f.s, minutes: f.x.minutes, title: f.x.title, due: f.x.due, meta: `${dur(f.x.minutes)} · ${TYPE_LABEL[f.x.type]} · fixed time` }));
-    return out.sort((a, b) => a.time.localeCompare(b.time));
+    // by minutes from the start of the day, not by the clock text: a plan that runs past midnight would otherwise show 02:00 first
+    return out.sort((a, b) => a.start - b.start);
 }
 
 // calendar export
