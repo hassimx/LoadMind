@@ -24,7 +24,14 @@ export default {
     const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!token) return reply({ error: "Sign in to use the AI" }, 401);
 
-    // 2. count the request against the user's daily limit (the database checks the token).
+    // 2. check the request itself first, so a broken one doesn't use up the user's daily limit
+    let body;
+    try { body = await req.json(); } catch { return reply({ error: "Bad JSON" }, 400); }
+    const system = String(body.system || "").slice(0, 2000);
+    const user = String(body.user || "").slice(0, 6000); // size limit protects your budget
+    if (!user) return reply({ error: "Empty request" }, 400);
+
+    // 3. count the request against the user's daily limit (the database checks the token).
     //    The database also keeps one limit for the whole site (1500 a day), so new accounts can't run up the bill.
     const limit = Math.max(1, parseInt(env.AI_DAILY_LIMIT, 10) || 30);
     let left;
@@ -42,12 +49,7 @@ export default {
     }
     if (!(left >= 0)) return reply({ error: `Today's AI limit is reached (${limit} requests a day). It resets at midnight UTC.` }, 429);
 
-    // 3. ask the AI: OpenRouter (paid) first, then Google directly (free tier)
-    let body;
-    try { body = await req.json(); } catch { return reply({ error: "Bad JSON" }, 400); }
-    const system = String(body.system || "").slice(0, 2000);
-    const user = String(body.user || "").slice(0, 6000); // size limit protects your budget
-    if (!user) return reply({ error: "Empty request" }, 400);
+    // 4. ask the AI: OpenRouter (paid) first, then Google directly (free tier)
     const maxTokens = Math.min(4096, Math.max(256, parseInt(env.AI_MAX_TOKENS, 10) || 2048)); // the answer is capped too
 
     let error = "AI error", status = 502;
@@ -70,11 +72,16 @@ export default {
     }
 
     const model = env.GEMINI_MODEL || "gemini-3.8-flash";
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { maxOutputTokens: maxTokens } })
-    });
+    let r;
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { maxOutputTokens: maxTokens } })
+      });
+    } catch {
+      return reply({ error: "AI server is not reachable" }, 502); // without this the Worker would answer with an HTML 500 and no CORS headers
+    }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) return reply({ error: data.error?.message || error }, r.status === 429 ? 429 : 502);
     const parts = data.candidates?.[0]?.content?.parts || [];
