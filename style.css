@@ -998,3 +998,11 @@ body.auth-open { overflow: hidden; }
 .fb-box .auth-msg { margin: 0; }
 .fb-box.sent .fb-kinds, .fb-box.sent .field { display: none; }
 .fb-box .auth-msg:empty { display: none; }
+
+
+/* phones and tablets: cards do not stay lifted after a tap, and the page never moves sideways */
+@media (hover: none) {
+    .stat-card:hover, .lm-card:hover { transform: none; }
+    .primary-button, .secondary-button, .theme-toggle { transform: none !important; }
+}
+html, body { overflow-x: clip; overscroll-behavior-x: none; }

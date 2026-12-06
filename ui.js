@@ -140,8 +140,9 @@
     addEventListener("pointermove", e => {
         px = mx = e.clientX; py = my = e.clientY;
         dot.style.transform = `translate(${px}px,${py}px)`;
+        if (reduce) ring.style.transform = `translate(${px}px,${py}px)`;
         const b = e.target.closest && e.target.closest(".primary-button,.secondary-button,.theme-toggle");
-        if (b) { const r = b.getBoundingClientRect(); b.style.transform = `translate(${(px - r.left - r.width / 2) * .18}px,${(py - r.top - r.height / 2) * .28}px)`; }
+        if (b && e.pointerType === "mouse") { const r = b.getBoundingClientRect(); b.style.transform = `translate(${(px - r.left - r.width / 2) * .18}px,${(py - r.top - r.height / 2) * .28}px)`; }
     });
     document.addEventListener("pointerout", e => { const b = e.target.closest && e.target.closest(".primary-button,.secondary-button,.theme-toggle"); if (b) b.style.transform = ""; });
     document.addEventListener("pointerover", e => cur.classList.toggle("hot", !!(e.target.closest && e.target.closest("a,button,input,select,textarea,label"))));
@@ -150,7 +151,8 @@
 
     /* background styles (Settings -> Background) */
     let look = {}; try { look = JSON.parse(localStorage.getItem("loadmind.look")) || {}; } catch (e) {}
-    look.bg = ["grid", "berries", "glow", "network", "lines", "off"].includes(look.bg) ? look.bg : "grid"; // the notebook grid unless another style was picked look.cur = look.cur || "standard";
+    look.bg = ["grid", "berries", "glow", "network", "lines", "off"].includes(look.bg) ? look.bg : "grid"; // the notebook grid unless another style was picked
+    look.cur = look.cur === "custom" ? "custom" : "standard"; // the normal cursor unless the custom one was picked
     const saveLook = () => localStorage.setItem("loadmind.look", JSON.stringify(look));
     const applyBg = () => { root.dataset.bg = look.bg; }; // grid, berries and glow are plain CSS on the canvas (design.css), the other two are drawn below
     applyBg();
@@ -169,6 +171,8 @@
     function frame(t) {
         if (fr++ % 30 === 0) accent();
         sx += (mx - sx) * .1; sy += (my - sy) * .1;
+        bx += (mx - bx) * .4; by += (my - by) * .4;
+        ring.style.transform = `translate(${bx}px,${by}px)`;
         cx.clearRect(0, 0, W, H);
         const dark = root.dataset.theme === "dark", ink = dark ? "233,230,223" : "28,27,24";
         if (look.bg === "network") {
