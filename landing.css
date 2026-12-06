@@ -65,3 +65,10 @@ body.auth-open .lm-fb-float { display: none; }
     .lm-fb-float span { display: none; }
     .lm-fb-float { padding: 13px; }
 }
+
+/* quick focus lengths on the Focus tab (timerlen.js) */
+.pomo-len { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 12px 0 4px; }
+.pomo-len-label { flex-basis: 100%; font-size: 13px; color: var(--ink-2); }
+.pomo-len .pomo-modes { display: flex; gap: 8px; }
+.pomo-len-own { width: 76px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); font: 400 14px var(--sans); color: var(--ink); }
+.pomo-len em { font-style: normal; font-size: 13px; color: var(--ink-3); }
