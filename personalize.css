@@ -1,0 +1,71 @@
+/* Interface personalization (personalize.js). Everything here only changes variables and a few
+   shared selectors, so the default look stays exactly as it was. */
+
+/* ---------- fonts: every option uses a plain oval zero ---------- */
+:root[data-p-font="serif"] {
+    --sans: Georgia, "Times New Roman", serif;
+    --display: Georgia, "Times New Roman", serif;
+}
+:root[data-p-font="humanist"] {
+    --sans: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    --display: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+:root[data-p-font="system"] {
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --display: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+:root[data-p-font="serif"] body,
+:root[data-p-font="humanist"] body,
+:root[data-p-font="system"] body {
+    font-feature-settings: "zero" 0, "ss01" 0;
+    font-variant-numeric: normal;
+}
+
+/* ---------- text size ---------- */
+:root[data-p-size="s"] .main { zoom: .92; }
+:root[data-p-size="l"] .main { zoom: 1.12; }
+
+/* ---------- spacing ---------- */
+:root[data-p-density="compact"] .block { padding: 16px 18px 18px; margin-bottom: 9px; }
+:root[data-p-density="compact"] .block h2 { margin-bottom: 10px; }
+:root[data-p-density="compact"] .setting { padding-top: 8px; padding-bottom: 8px; }
+
+/* ---------- corners ---------- */
+:root[data-p-corners="sharp"] { --r-card: 4px; --r-row: 2px; }
+:root[data-p-corners="round"] { --r-card: 32px; --r-row: 22px; }
+:root[data-p-corners="sharp"] .primary-button,
+:root[data-p-corners="sharp"] .secondary-button,
+:root[data-p-corners="sharp"] .chip,
+:root[data-p-corners="sharp"] input,
+:root[data-p-corners="sharp"] select,
+:root[data-p-corners="sharp"] textarea,
+:root[data-p-corners="sharp"] .auth-box { border-radius: 2px; }
+:root[data-p-corners="round"] .primary-button,
+:root[data-p-corners="round"] .secondary-button,
+:root[data-p-corners="round"] .chip { border-radius: 999px; }
+:root[data-p-corners="round"] input,
+:root[data-p-corners="round"] select,
+:root[data-p-corners="round"] textarea { border-radius: 16px; }
+
+/* ---------- animations ---------- */
+:root[data-p-motion="off"] *,
+:root[data-p-motion="off"] *::before,
+:root[data-p-motion="off"] *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+}
+
+/* ---------- Berry ---------- */
+:root[data-p-berry="off"] .berry-card,
+:root[data-p-berry="off"] .loady-buddy,
+:root[data-p-berry="off"] .berry-chat { display: none !important; }
+
+/* ---------- the settings block ---------- */
+.lm-personal { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.lm-personal h3 { font: 500 18px / 1.2 var(--display); letter-spacing: -.01em; margin-bottom: 6px; }
+.lm-personal .hint { margin-bottom: 8px; }
+.lm-p-row { align-items: center; gap: 14px; flex-wrap: wrap; }
+.lm-p-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.lm-personal .secondary-button { margin-top: 14px; }
